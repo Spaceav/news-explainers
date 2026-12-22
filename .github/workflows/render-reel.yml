@@ -6,20 +6,22 @@ on:
       composition:
         description: 'Remotion composition ID to render'
         required: false
-        default: 'HowWeBuildReels'
+        default: 'TermuxStudioSetup'
         type: choice
         options:
+          - TermuxStudioSetup
           - HowWeBuildReels
           - NewsExplainer
       output_name:
         description: 'Output MP4 filename inside out/'
         required: false
-        default: 'how-we-build-reels.mp4'
+        default: 'termux-studio-setup.mp4'
         type: string
   push:
     branches: [main]
     paths:
       - 'episode.json'
+      - 'src/TermuxStudioSetup.tsx'
       - 'src/HowWeBuildReels.tsx'
       - 'src/NewsExplainer.tsx'
       - 'src/Root.tsx'
@@ -55,6 +57,9 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "composition=${{ inputs.composition }}" >> "$GITHUB_OUTPUT"
             echo "output_name=${{ inputs.output_name }}" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null | grep -q "TermuxStudioSetup.tsx"; then
+            echo "composition=TermuxStudioSetup" >> "$GITHUB_OUTPUT"
+            echo "output_name=termux-studio-setup.mp4" >> "$GITHUB_OUTPUT"
           elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null | grep -q "HowWeBuildReels.tsx"; then
             echo "composition=HowWeBuildReels" >> "$GITHUB_OUTPUT"
             echo "output_name=how-we-build-reels.mp4" >> "$GITHUB_OUTPUT"
