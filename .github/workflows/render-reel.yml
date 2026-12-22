@@ -2,22 +2,40 @@ name: Render Sample Reel
 
 on:
   workflow_dispatch:
+    inputs:
+      composition:
+        description: 'Remotion composition ID to render'
+        required: false
+        default: 'HowWeBuildReels'
+        type: choice
+        options:
+          - HowWeBuildReels
+          - NewsExplainer
+      output_name:
+        description: 'Output MP4 filename inside out/'
+        required: false
+        default: 'how-we-build-reels.mp4'
+        type: string
   push:
     branches: [main]
     paths:
       - 'episode.json'
-      - 'src/**'
+      - 'src/HowWeBuildReels.tsx'
+      - 'src/NewsExplainer.tsx'
+      - 'src/Root.tsx'
       - 'remotion.config.ts'
       - 'package.json'
 
 jobs:
   render:
-    name: Render 9:16 News Explainer MP4
+    name: Render 9:16 Remotion Reel MP4
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -27,11 +45,35 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Type-check TypeScript
+        run: npx tsc --noEmit
+
+      - name: Determine composition & output
+        id: target
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "composition=${{ inputs.composition }}" >> "$GITHUB_OUTPUT"
+            echo "output_name=${{ inputs.output_name }}" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null | grep -q "HowWeBuildReels.tsx"; then
+            echo "composition=HowWeBuildReels" >> "$GITHUB_OUTPUT"
+            echo "output_name=how-we-build-reels.mp4" >> "$GITHUB_OUTPUT"
+          else
+            echo "composition=NewsExplainer" >> "$GITHUB_OUTPUT"
+            echo "output_name=sample-reel.mp4" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Render Reel with Remotion
-        run: npx remotion render src/index.ts NewsExplainer out/sample-reel.mp4 --props=./episode.json
+        shell: bash
+        run: |
+          if [ "${{ steps.target.outputs.composition }}" = "NewsExplainer" ]; then
+            npx remotion render src/index.ts NewsExplainer "out/${{ steps.target.outputs.output_name }}" --props=./episode.json
+          else
+            npx remotion render src/index.ts "${{ steps.target.outputs.composition }}" "out/${{ steps.target.outputs.output_name }}"
+          fi
 
       - name: Upload rendered MP4
         uses: actions/upload-artifact@v4
         with:
-          name: sample-reel-mp4
-          path: out/sample-reel.mp4
+          name: reel-mp4
+          path: out/${{ steps.target.outputs.output_name }}
