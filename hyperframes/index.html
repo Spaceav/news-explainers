@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920" />
+  <title>HyperFrames x GitHub Actions</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #040712;
+      color: #f8fafc;
+      font-family: "Liberation Sans", "Noto Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #040712;
+    }
+
+    /* Ambient background */
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.065) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.065) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    .glow-a {
+      position: absolute;
+      width: 760px;
+      height: 760px;
+      border-radius: 50%;
+      top: -180px;
+      right: -180px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.36) 0%, rgba(129, 140, 248, 0) 70%);
+    }
+
+    .glow-b {
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      bottom: -140px;
+      left: -160px;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.28) 0%, rgba(34, 211, 238, 0) 70%);
+    }
+
+    /* Persistent header */
+    .header {
+      position: absolute;
+      top: 56px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      z-index: 20;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "Liberation Mono", ui-monospace, monospace;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #818cf8;
+      box-shadow: 0 0 18px #818cf8;
+    }
+
+    .badge {
+      font-size: 20px;
+      font-weight: 700;
+      color: #a5b4fc;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(129, 140, 248, 0.55);
+      background: rgba(129, 140, 248, 0.14);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #818cf8, #22d3ee, #34d399);
+    }
+
+    /* Clips / Scenes */
+    .clip {
+      position: absolute;
+      inset: 0;
+      padding: 220px 58px 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 32px;
+      opacity: 0;
+    }
+
+    .eyebrow {
+      font-family: "Liberation Mono", ui-monospace, monospace;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #22d3ee;
+    }
+
+    h1 {
+      font-size: 74px;
+      line-height: 1.06;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+    }
+
+    h2 {
+      font-size: 58px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .accent-indigo { color: #818cf8; }
+    .accent-cyan { color: #22d3ee; }
+    .accent-emerald { color: #34d399; }
+    .accent-amber { color: #fbbf24; }
+
+    .lead {
+      font-size: 32px;
+      line-height: 1.4;
+      color: #94a3b8;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      padding: 16px 24px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(129, 140, 248, 0.45);
+      font-family: "Liberation Mono", ui-monospace, monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Flow steps */
+    .flow-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .flow-card {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 26px 28px;
+      border-radius: 22px;
+      background: rgba(11, 18, 34, 0.92);
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+    }
+
+    .flow-num {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Liberation Mono", ui-monospace, monospace;
+      font-size: 26px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .flow-title {
+      font-size: 31px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .flow-desc {
+      font-size: 24px;
+      color: #94a3b8;
+      line-height: 1.35;
+    }
+
+    /* Terminal box */
+    .terminal {
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      background: #070c18;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.5);
+    }
+
+    .term-bar {
+      padding: 16px 24px;
+      background: #0e1629;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "Liberation Mono", ui-monospace, monospace;
+      font-size: 19px;
+      color: #94a3b8;
+    }
+
+    .term-dots {
+      display: flex;
+      gap: 10px;
+    }
+
+    .term-dots span {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .term-body {
+      padding: 30px 28px;
+      font-family: "Liberation Mono", ui-monospace, monospace;
+      font-size: 22px;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .t-cmd { color: #f8fafc; }
+    .t-prompt { color: #34d399; font-weight: 700; }
+    .t-ok {
+      color: #34d399;
+      padding-left: 16px;
+      border-left: 3px solid #34d399;
+    }
+    .t-info {
+      color: #a5b4fc;
+      padding-left: 16px;
+      border-left: 3px solid #818cf8;
+    }
+
+    /* Outro cards */
+    .dual-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .engine-card {
+      padding: 32px;
+      border-radius: 24px;
+      background: rgba(11, 18, 34, 0.92);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .engine-tag {
+      font-family: "Liberation Mono", ui-monospace, monospace;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .engine-name {
+      font-size: 40px;
+      font-weight: 800;
+    }
+
+    .engine-sub {
+      font-size: 25px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"
+       data-composition-id="hyperframes-demo"
+       data-start="0"
+       data-duration="12"
+       data-width="1080"
+       data-height="1920">
+
+    <div class="bg-grid"></div>
+    <div class="glow-a" id="glowA"></div>
+    <div class="glow-b" id="glowB"></div>
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="dot"></span>
+          <span>HYPERFRAMES × GITHUB</span>
+        </div>
+        <div class="badge" id="stepBadge">HTML → MP4</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- Scene 1: 0s - 3.2s -->
+    <section id="scene1" class="clip" data-start="0" data-duration="3.2" data-track-index="0">
+      <div class="eyebrow">01 · LIVE CLOUD TEST</div>
+      <h1>This video was rendered with <span class="accent-indigo">HyperFrames</span></h1>
+      <p class="lead">Plain HTML, CSS &amp; GSAP — turned into a 1080×1920 MP4 on GitHub’s Ubuntu runner.</p>
+      <div class="pill-row">
+        <div class="pill" style="border-color: rgba(129,140,248,0.6); color: #a5b4fc;">hyperframes 0.10.63</div>
+        <div class="pill" style="border-color: rgba(34,211,238,0.6); color: #67e8f9;">0 MB Chrome on phone</div>
+      </div>
+    </section>
+
+    <!-- Scene 2: 3.2s - 7.0s -->
+    <section id="scene2" class="clip" data-start="3.2" data-duration="3.8" data-track-index="0">
+      <div class="eyebrow" style="color: #818cf8;">02 · HOW GITHUB WIRING WORKS</div>
+      <h2>Your phone writes code.<br><span class="accent-cyan">GitHub does the heavy render.</span></h2>
+      <div class="flow-list">
+        <div class="flow-card f-item" style="border-color: rgba(34,211,238,0.45);">
+          <div class="flow-num" style="background: rgba(34,211,238,0.18); color: #22d3ee;">1</div>
+          <div>
+            <div class="flow-title" style="color: #22d3ee;">Edit HTML on Termux</div>
+            <div class="flow-desc">Small text file (index.html) with GSAP timeline</div>
+          </div>
+        </div>
+        <div class="flow-card f-item" style="border-color: rgba(129,140,248,0.45);">
+          <div class="flow-num" style="background: rgba(129,140,248,0.18); color: #818cf8;">2</div>
+          <div>
+            <div class="flow-title" style="color: #818cf8;">git push → GitHub Actions</div>
+            <div class="flow-desc">Triggers render-hyperframes.yml on Ubuntu cloud</div>
+          </div>
+        </div>
+        <div class="flow-card f-item" style="border-color: rgba(52,211,153,0.45);">
+          <div class="flow-num" style="background: rgba(52,211,153,0.18); color: #34d399;">3</div>
+          <div>
+            <div class="flow-title" style="color: #34d399;">Cloud Chrome + FFmpeg</div>
+            <div class="flow-desc">Captures frames deterministically &amp; outputs MP4</div>
+          </div>
+        </div>
+        <div class="flow-card f-item" style="border-color: rgba(251,191,36,0.45);">
+          <div class="flow-num" style="background: rgba(251,191,36,0.18); color: #fbbf24;">4</div>
+          <div>
+            <div class="flow-title" style="color: #fbbf24;">gh run download</div>
+            <div class="flow-desc">Pulls finished MP4 straight to Exports/</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 3: 7.0s - 9.8s -->
+    <section id="scene3" class="clip" data-start="7.0" data-duration="2.8" data-track-index="0">
+      <div class="eyebrow" style="color: #34d399;">03 · WORKFLOW COMMAND</div>
+      <h2>One workflow,<br><span class="accent-emerald">zero phone bloat</span></h2>
+      <div class="terminal">
+        <div class="term-bar">
+          <div class="term-dots">
+            <span style="background: #fb7185;"></span>
+            <span style="background: #fbbf24;"></span>
+            <span style="background: #34d399;"></span>
+          </div>
+          <span>render-hyperframes.yml</span>
+          <span style="color: #34d399;">ubuntu</span>
+        </div>
+        <div class="term-body">
+          <div class="t-cmd t-line"><span class="t-prompt">$</span> git push origin main</div>
+          <div class="t-info t-line">Node 22 + FFmpeg + Chromium libs ready</div>
+          <div class="t-cmd t-line"><span class="t-prompt">$</span> npx hyperframes render --output out/hyperframes-demo.mp4</div>
+          <div class="t-ok t-line">✓ Uploaded artifact: hyperframes-mp4</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 4: 9.8s - 12.0s -->
+    <section id="scene4" class="clip" data-start="9.8" data-duration="2.2" data-track-index="0">
+      <div class="eyebrow" style="color: #fbbf24;">04 · BOTH ENGINES LIVE</div>
+      <h2>Pick the best engine<br><span class="accent-amber">for every video</span></h2>
+      <div class="dual-grid">
+        <div class="engine-card e-card" style="border: 1.5px solid rgba(34,211,238,0.55);">
+          <div class="engine-tag" style="color: #22d3ee;">REACT + TYPESCRIPT</div>
+          <div class="engine-name">Remotion</div>
+          <div class="engine-sub">render-reel.yml · Data-driven explainers</div>
+        </div>
+        <div class="engine-card e-card" style="border: 1.5px solid rgba(129,140,248,0.55);">
+          <div class="engine-tag" style="color: #818cf8;">HTML + CSS + GSAP</div>
+          <div class="engine-name">HyperFrames</div>
+          <div class="engine-sub">render-hyperframes.yml · Fast motion scenes</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Global progress & ambient glow drift across 12s
+    tl.to("#progressFill", { width: "100%", duration: 12, ease: "none" }, 0);
+    tl.to("#glowA", { x: -70, y: 80, duration: 12, ease: "sine.inOut" }, 0);
+    tl.to("#glowB", { x: 80, y: -60, duration: 12, ease: "sine.inOut" }, 0);
+
+    // Scene 1 (0 - 3.2s)
+    tl.fromTo("#scene1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);
+    tl.fromTo("#scene1 .pill", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.12, ease: "power2.out" }, 0.35);
+    tl.to("#scene1", { opacity: 0, y: -20, duration: 0.25, ease: "power2.in" }, 2.95);
+
+    // Scene 2 (3.2 - 7.0s)
+    tl.fromTo("#scene2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" }, 3.2);
+    tl.fromTo("#scene2 .f-item", { opacity: 0, x: -32 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.22, ease: "power3.out" }, 3.45);
+    tl.to("#scene2", { opacity: 0, y: -20, duration: 0.25, ease: "power2.in" }, 6.75);
+
+    // Scene 3 (7.0 - 9.8s)
+    tl.fromTo("#scene3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 7.0);
+    tl.fromTo("#scene3 .t-line", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.28, ease: "power2.out" }, 7.3);
+    tl.to("#scene3", { opacity: 0, y: -20, duration: 0.25, ease: "power2.in" }, 9.55);
+
+    // Scene 4 (9.8 - 12.0s)
+    tl.fromTo("#scene4", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 9.8);
+    tl.fromTo("#scene4 .e-card", { opacity: 0, scale: 0.94, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.4, stagger: 0.2, ease: "back.out(1.4)" }, 10.05);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["hyperframes-demo"] = tl;
+  </script>
+</body>
+</html>

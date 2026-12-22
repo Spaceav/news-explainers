@@ -1,0 +1,70 @@
+name: Render HyperFrames Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      output_name:
+        description: 'Output MP4 filename inside hyperframes/out/'
+        required: false
+        default: 'hyperframes-demo.mp4'
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'hyperframes/**'
+      - '.github/workflows/render-hyperframes.yml'
+
+jobs:
+  render:
+    name: Render 9:16 HyperFrames MP4
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install FFmpeg, fonts, and Chromium dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ffmpeg \
+            fontconfig \
+            fonts-liberation \
+            fonts-noto-core \
+            libnss3 \
+            libatk1.0-0 \
+            libatk-bridge2.0-0 \
+            libcups2 \
+            libdrm2 \
+            libxkbcommon0 \
+            libxcomposite1 \
+            libxdamage1 \
+            libxrandr2 \
+            libgbm1 \
+            libpango-1.0-0 \
+            libcairo2
+          sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2
+
+      - name: Install HyperFrames
+        working-directory: hyperframes
+        run: npm install
+
+      - name: Render HyperFrames HTML to MP4
+        working-directory: hyperframes
+        run: |
+          mkdir -p out
+          OUT="${{ inputs.output_name || 'hyperframes-demo.mp4' }}"
+          npx hyperframes --version
+          npx hyperframes render --output "out/${OUT}" --fps 30
+          ls -lh "out/${OUT}"
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperframes-mp4
+          path: hyperframes/out/${{ inputs.output_name || 'hyperframes-demo.mp4' }}
